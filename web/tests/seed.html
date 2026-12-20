@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><title>seed</title></head>
+<body>
+<script>
+/* Test helper: seeds the legacy sample dataset into IndexedDB before the app boots.
+   Marked with seed:2 so the app's legacy-cleanup migration keeps it. */
+(function () {
+  var doc = {
+    app: 'daftar-ledger', version: 1, seed: 2, savedAt: new Date().toISOString(), seq: 100,
+    people: [
+      { id: 1, name: "أحمد العتيبي", subtitle: "صديق العمل — حساب شخصي", txs: [
+        { id: 3, amount: 1000, positive: true,  date: "2026-12-15", note: "سلفة لتجديد عقد الإيجار" },
+        { id: 2, amount: 500,  positive: false, date: "2026-12-10", note: "دفع قيمة فواتير مشتركة" },
+        { id: 1, amount: 750,  positive: true,  date: "2026-12-02", note: "حجز تذاكر السفر" }
+      ]},
+      { id: 2, name: "سارة المنصور", subtitle: "حساب شخصي", txs: [
+        { id: 4, amount: 2100, positive: true, date: "2026-12-12", note: "" }
+      ]},
+      { id: 3, name: "خالد الدوسري", subtitle: "حساب شخصي", txs: [
+        { id: 5, amount: 900, positive: false, date: "2026-12-08", note: "" }
+      ]},
+      { id: 4, name: "نورة القحطاني", subtitle: "حساب شخصي", txs: [
+        { id: 6, amount: 1000, positive: true, date: "2026-12-05", note: "" }
+      ]}
+    ],
+    notes: [
+      { id: 1, tag: "positive", label: "أحمد العتيبي", date: "18 ديسمبر 2026", text: "موعد استلام الدفعة المتبقية من الإيجار نهاية الشهر." },
+      { id: 2, tag: "negative", label: "خالد الدوسري", date: "14 ديسمبر 2026", text: "مراجعة فواتير الصيانة المشتركة قبل التسوية النهائية." },
+      { id: 3, tag: "general",  label: "ملاحظة عامة",  date: "10 ديسمبر 2026", text: "تصدير نسخة احتياطية للحسابات كل يوم جمعة." }
+    ],
+    settings: { dark: false, pinLock: false, pinHash: null, pinSalt: '', sortDesc: true, reminderEnabled: false, reminderTime: '20:00', lastReminderDate: null, welcomed: true, bioLock: false, bioId: null, autoBackup: false, lastAutoBackupDate: null, backupFolderName: '' }
+  };
+  var req = indexedDB.open('daftar-db', 1);
+  req.onupgradeneeded = function () {
+    var db = req.result;
+    if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+  };
+  req.onsuccess = function () {
+    var db = req.result;
+    var tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(doc, 'state');
+    tx.oncomplete = function () { window.__seeded = true; document.title = 'SEEDED'; };
+  };
+})();
+</script>
+</body>
+</html>

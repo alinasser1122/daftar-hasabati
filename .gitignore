@@ -1,0 +1,21 @@
+# Build outputs and caches
+android/app/build/
+android/build/
+android/.gradle/
+android/.kotlin/
+android/local.properties
+.gradle/
+*.class
+*.log
+_check.js
+
+# WorkBuddy workspace data
+.workbuddy-ai/
+.freebuff/
+
+# OS / editor
+Thumbs.db
+.DS_Store
+*.swp
+
+# Note: android/dist/*.apk are intentionally kept for download from GitHub.
