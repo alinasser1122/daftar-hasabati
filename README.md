@@ -1,21 +1,85 @@
-# دفتر حساباتي — Jetpack Compose
+# دفتر حساباتي
 
-## الملفات
-`MainActivity.kt` + مجلد `ui/` (Theme, Model, Components, Navigation, HomeScreen, PersonDetailScreen, NotesScreen, SettingsScreen, Overlays)
-انسخها إلى `app/src/main/java/com/example/daftar/` (غيّر اسم الحزمة إن لزم).
+تطبيق عربي لتسجيل المبالغ والديون بينك وبين أشخاص آخرين: حسابات لكل شخص، حركات (عندي له / عنده لي)، ملاحظات، ملخص صافي، نسخ احتياطي، قفل بالرمز أو البصمة، وتذكير يومي.
 
-## الخطوط
-حمّل IBM Plex Sans Arabic وضع الملفات في `res/font/` بهذه الأسماء:
-ibm_plex_sans_arabic_regular.ttf · _medium.ttf · _semibold.ttf · _bold.ttf
+يوجد منه نسختان جاهزتان في هذا المستودع:
 
-## build.gradle.kts (app)
-```kotlin
-val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
-implementation(composeBom)
-implementation("androidx.compose.material3:material3")
-implementation("androidx.compose.material:material-icons-extended")
-implementation("androidx.activity:activity-compose:1.9.3")
-implementation("androidx.navigation:navigation-compose:2.8.5")
-implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
+| النسخة | المكان | التشغيل |
+|---|---|---|
+| **ويب (PWA)** | `web/` | افتح الرابط المباشر أو شغّل الخادم المحلي |
+| **أندرويد (APK)** | `android/dist/` | نزّل الملف وثبّته على الجوال |
+
+---
+
+## 1) تشغيل نسخة الويب
+
+```bash
+cd web
+python serve.py 5500
+# ثم افتح http://localhost:5500
 ```
-minSdk 26 · `android:supportsRtl="true"` في AndroidManifest.
+
+- تعمل بدون إنترنت بعد أول زيارة، ويمكن تثبيتها على الجوال كتطبيق (Chrome: «تثبيت التطبيق»).
+- البيانات تُحفظ في المتصفح (IndexedDB) ولا تُرسل لأي خادم.
+- لاختبار شامل: شغّل الخادم ثم في نافذة ثانية:
+  ```bash
+  node web/tests/e2e.js
+  ```
+  (يحتاج Chrome؛ حدّد مساره بمتغير البيئة `CHROME` إن لزم، وعنوان التطبيق بـ `APP_URL`).
+
+## 2) تثبيت تطبيق أندرويد
+
+انزل الملف المناسب من `android/dist/` وثبّته على الجوال:
+
+- `daftar-2.0.2-universal-release.apk` — **يعمل على كل الأجهزة** (الموصى به).
+- `daftar-2.0.2-arm64-v8a-release.apk` — أجهزة 64-bit ARM.
+- `daftar-2.0.2-armeabi-v7a-release.apk` — أجهزة 32-bit ARM.
+- `daftar-2.0.2-x86_64-release.apk` / `daftar-2.0.2-x86-release.apk` — محاكيات.
+- `daftar-2.0.2-universal-debug.apk` — للتجربة فقط (حزمة `.debug` منفصلة).
+
+يدعم أندرويد 8.0 (API 26) فأعلى. الإصدار `2.0.2` (versionCode 4).
+
+## 3) البناء من المصدر
+
+متطلبات: JDK 17+ وAndroid SDK (مع `compileSdk 35`).
+
+```bash
+cd android
+# أنشئ local.properties وأشر إلى مسار الـ SDK:
+# sdk.dir=C\:\\Users\\<user>\\AppData\\Local\\Android\\Sdk
+gradle assembleRelease assembleDebug
+```
+
+المخرجات تظهر في `android/app/build/outputs/apk/`، ثم تُنسخ إلى `android/dist/`.
+التوقيع يستخدم `android/keystore/daftar-release.jks` بكلمة المرور `daftar2026` — **استبدل المفتاح قبل أي نشر رسمي**.
+
+## 4) المميزات
+
+- إضافة/تعديل/حذف الحسابات والحركات، إدخال سريع من بطاقة الحساب، تسوية يدوية بحركة عادية.
+- ملخص إجمالي «عندي له / عنده لي» مع ألوان مميزة وبطاقات حركات ملوّنة.
+- ملاحظات مع وسم الشخص والتاريخ.
+- حفظ دائم + نسخة احتياطية JSON قابلة للاستيراد.
+- قفل PIN (بصمة SHA-256 مع salt) وقفل بالبصمة (WebAuthn على الويب / BiometricPrompt على أندرويد).
+- شاشة ترحيب عند أول تشغيل، وتذكير يومي بالإشعارات.
+- نسخة يومية تلقائية: على أندرويد في `Documents/Daftar`، وعلى الويب في مجلد تختاره.
+- شريط سفلي عائم بحركات انتقال سلسة، ووضع داكن كامل، ودعم RTL.
+
+## 5) بنية المشروع
+
+```
+.
+├── *.kt                 ← ملفات Jetpack Compose الأصلية (مرجع التصميم)
+├── web/                 ← نسخة PWA كاملة (index.html + sw.js + fonts + icons + tests)
+└── android/             ← غلاف أندرويد يشغّل نسخة الويب عبر WebView + جسر أصلي
+    ├── app/src/main/assets/www/   ← نسخة الويب المضمّنة
+    ├── app/src/main/java/.../     ← MainActivity / BackupHelper / BackupWorker
+    └── dist/                      ← APK الجاهزة
+```
+
+## 6) الخصوصية
+
+كل البيانات تبقى على جهازك. لا يوجد حساب، ولا خادم، ولا إرسال أي بيانات خارجية. الخطوط محلية بالكامل.
+
+---
+
+الإصدار الحالي: **2.0.2**. التفاصيل الكاملة لكل نسخة في `web/README.md` و`android/README.md`.
